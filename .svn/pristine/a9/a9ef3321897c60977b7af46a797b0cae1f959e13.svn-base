@@ -1,0 +1,16 @@
+package com.ruoyi.demo.domain.entity;
+
+import com.ruoyi.demo.domain.bo.TestDemoBo;
+import io.github.linpeilie.AutoMapperConfig;
+import io.github.linpeilie.BaseMapper;
+import org.mapstruct.Mapper;
+import org.mapstruct.MappingTarget;
+
+@Mapper(
+    config = AutoMapperConfig.class,
+    uses = {},
+    imports = {}
+)
+public interface TestDemoToTestDemoBoMapper extends BaseMapper<TestDemo, TestDemoBo> {
+  TestDemoBo convert(TestDemo source, @MappingTarget TestDemoBo target);
+}

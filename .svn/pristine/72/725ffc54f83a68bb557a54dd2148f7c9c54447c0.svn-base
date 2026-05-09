@@ -1,0 +1,58 @@
+package com.ruoyi.system.domain.entity;
+
+import com.ruoyi.system.domain.vo.SysDeptVo;
+import javax.annotation.processing.Generated;
+import org.springframework.stereotype.Component;
+
+@Generated(
+    value = "org.mapstruct.ap.MappingProcessor",
+    date = "2026-02-24T09:11:18+0800",
+    comments = "version: 1.5.5.Final, compiler: javac, environment: Java 17.0.11 (Oracle Corporation)"
+)
+@Component
+public class SysDeptToSysDeptVoMapperImpl implements SysDeptToSysDeptVoMapper {
+
+    @Override
+    public SysDeptVo convert(SysDept arg0) {
+        if ( arg0 == null ) {
+            return null;
+        }
+
+        SysDeptVo sysDeptVo = new SysDeptVo();
+
+        sysDeptVo.setDeptId( arg0.getDeptId() );
+        sysDeptVo.setParentId( arg0.getParentId() );
+        sysDeptVo.setParentName( arg0.getParentName() );
+        sysDeptVo.setAncestors( arg0.getAncestors() );
+        sysDeptVo.setDeptName( arg0.getDeptName() );
+        sysDeptVo.setOrderNum( arg0.getOrderNum() );
+        sysDeptVo.setLeader( arg0.getLeader() );
+        sysDeptVo.setPhone( arg0.getPhone() );
+        sysDeptVo.setEmail( arg0.getEmail() );
+        sysDeptVo.setStatus( arg0.getStatus() );
+        sysDeptVo.setCreateTime( arg0.getCreateTime() );
+
+        return sysDeptVo;
+    }
+
+    @Override
+    public SysDeptVo convert(SysDept source, SysDeptVo target) {
+        if ( source == null ) {
+            return target;
+        }
+
+        target.setDeptId( source.getDeptId() );
+        target.setParentId( source.getParentId() );
+        target.setParentName( source.getParentName() );
+        target.setAncestors( source.getAncestors() );
+        target.setDeptName( source.getDeptName() );
+        target.setOrderNum( source.getOrderNum() );
+        target.setLeader( source.getLeader() );
+        target.setPhone( source.getPhone() );
+        target.setEmail( source.getEmail() );
+        target.setStatus( source.getStatus() );
+        target.setCreateTime( source.getCreateTime() );
+
+        return target;
+    }
+}

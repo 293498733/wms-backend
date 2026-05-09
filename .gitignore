@@ -1,0 +1,45 @@
+# Java
+target/
+*.class
+*.jar
+*.war
+*.ear
+
+# Maven
+log/
+*/target/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+*.swp
+*.swo
+.project
+.classpath
+.settings/
+.factorypath
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+logs/
+app_logs/
+bpm_logs/
+*.log
+
+# Env
+application-dev.yml
+application-prod.yml
+
+# SQL dumps (太大不应该在git里)
+*.sql
+
+# Temp
+temp/
+*.tmp
+
+# Package
+package-lock.json

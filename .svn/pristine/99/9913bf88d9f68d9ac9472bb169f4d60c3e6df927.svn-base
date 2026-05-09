@@ -1,0 +1,80 @@
+package com.ruoyi.demo.domain.entity;
+
+import com.ruoyi.demo.domain.bo.TestDemoBo;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import javax.annotation.processing.Generated;
+import org.springframework.stereotype.Component;
+
+@Generated(
+    value = "org.mapstruct.ap.MappingProcessor",
+    date = "2026-04-27T09:43:46+0800",
+    comments = "version: 1.5.5.Final, compiler: javac, environment: Java 17.0.18 (Microsoft)"
+)
+@Component
+public class TestDemoToTestDemoBoMapperImpl implements TestDemoToTestDemoBoMapper {
+
+    @Override
+    public TestDemoBo convert(TestDemo arg0) {
+        if ( arg0 == null ) {
+            return null;
+        }
+
+        TestDemoBo testDemoBo = new TestDemoBo();
+
+        testDemoBo.setSearchValue( arg0.getSearchValue() );
+        testDemoBo.setCreateBy( arg0.getCreateBy() );
+        testDemoBo.setCreateTime( arg0.getCreateTime() );
+        testDemoBo.setUpdateBy( arg0.getUpdateBy() );
+        testDemoBo.setUpdateTime( arg0.getUpdateTime() );
+        Map<String, Object> map = arg0.getParams();
+        if ( map != null ) {
+            testDemoBo.setParams( new LinkedHashMap<String, Object>( map ) );
+        }
+        testDemoBo.setId( arg0.getId() );
+        testDemoBo.setDeptId( arg0.getDeptId() );
+        testDemoBo.setUserId( arg0.getUserId() );
+        testDemoBo.setOrderNum( arg0.getOrderNum() );
+        testDemoBo.setTestKey( arg0.getTestKey() );
+        testDemoBo.setValue( arg0.getValue() );
+
+        return testDemoBo;
+    }
+
+    @Override
+    public TestDemoBo convert(TestDemo source, TestDemoBo target) {
+        if ( source == null ) {
+            return target;
+        }
+
+        target.setSearchValue( source.getSearchValue() );
+        target.setCreateBy( source.getCreateBy() );
+        target.setCreateTime( source.getCreateTime() );
+        target.setUpdateBy( source.getUpdateBy() );
+        target.setUpdateTime( source.getUpdateTime() );
+        if ( target.getParams() != null ) {
+            Map<String, Object> map = source.getParams();
+            if ( map != null ) {
+                target.getParams().clear();
+                target.getParams().putAll( map );
+            }
+            else {
+                target.setParams( null );
+            }
+        }
+        else {
+            Map<String, Object> map = source.getParams();
+            if ( map != null ) {
+                target.setParams( new LinkedHashMap<String, Object>( map ) );
+            }
+        }
+        target.setId( source.getId() );
+        target.setDeptId( source.getDeptId() );
+        target.setUserId( source.getUserId() );
+        target.setOrderNum( source.getOrderNum() );
+        target.setTestKey( source.getTestKey() );
+        target.setValue( source.getValue() );
+
+        return target;
+    }
+}

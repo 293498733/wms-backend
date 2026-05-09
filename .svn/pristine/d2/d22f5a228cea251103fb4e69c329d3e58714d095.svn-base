@@ -1,0 +1,11 @@
+SET NAMES utf8mb4;
+
+-- 具体物品追踪：约束补齐（开发环境增量脚本）
+-- 1) sku_code 作为主追踪号，要求唯一
+ALTER TABLE `wms_item_sku`
+    ADD UNIQUE KEY `uk_sku_code` (`sku_code`) USING BTREE;
+
+-- 2) 入库单内同一物品（sku_id）不得重复
+ALTER TABLE `wms_receipt_order_detail`
+    ADD UNIQUE KEY `uk_receipt_order_sku` (`order_id`, `sku_id`) USING BTREE;
+

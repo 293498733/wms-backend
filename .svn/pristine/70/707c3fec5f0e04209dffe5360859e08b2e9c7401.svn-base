@@ -1,0 +1,72 @@
+package com.ruoyi.demo.domain.entity;
+
+import com.ruoyi.demo.domain.vo.TestDemoVo;
+import java.time.ZoneOffset;
+import java.util.Date;
+import javax.annotation.processing.Generated;
+import org.springframework.stereotype.Component;
+
+@Generated(
+    value = "org.mapstruct.ap.MappingProcessor",
+    date = "2026-04-27T09:43:46+0800",
+    comments = "version: 1.5.5.Final, compiler: javac, environment: Java 17.0.18 (Microsoft)"
+)
+@Component
+public class TestDemoToTestDemoVoMapperImpl implements TestDemoToTestDemoVoMapper {
+
+    @Override
+    public TestDemoVo convert(TestDemo arg0) {
+        if ( arg0 == null ) {
+            return null;
+        }
+
+        TestDemoVo testDemoVo = new TestDemoVo();
+
+        testDemoVo.setId( arg0.getId() );
+        testDemoVo.setDeptId( arg0.getDeptId() );
+        testDemoVo.setUserId( arg0.getUserId() );
+        testDemoVo.setOrderNum( arg0.getOrderNum() );
+        testDemoVo.setTestKey( arg0.getTestKey() );
+        testDemoVo.setValue( arg0.getValue() );
+        if ( arg0.getCreateTime() != null ) {
+            testDemoVo.setCreateTime( Date.from( arg0.getCreateTime().toInstant( ZoneOffset.UTC ) ) );
+        }
+        testDemoVo.setCreateBy( arg0.getCreateBy() );
+        if ( arg0.getUpdateTime() != null ) {
+            testDemoVo.setUpdateTime( Date.from( arg0.getUpdateTime().toInstant( ZoneOffset.UTC ) ) );
+        }
+        testDemoVo.setUpdateBy( arg0.getUpdateBy() );
+
+        return testDemoVo;
+    }
+
+    @Override
+    public TestDemoVo convert(TestDemo source, TestDemoVo target) {
+        if ( source == null ) {
+            return target;
+        }
+
+        target.setId( source.getId() );
+        target.setDeptId( source.getDeptId() );
+        target.setUserId( source.getUserId() );
+        target.setOrderNum( source.getOrderNum() );
+        target.setTestKey( source.getTestKey() );
+        target.setValue( source.getValue() );
+        if ( source.getCreateTime() != null ) {
+            target.setCreateTime( Date.from( source.getCreateTime().toInstant( ZoneOffset.UTC ) ) );
+        }
+        else {
+            target.setCreateTime( null );
+        }
+        target.setCreateBy( source.getCreateBy() );
+        if ( source.getUpdateTime() != null ) {
+            target.setUpdateTime( Date.from( source.getUpdateTime().toInstant( ZoneOffset.UTC ) ) );
+        }
+        else {
+            target.setUpdateTime( null );
+        }
+        target.setUpdateBy( source.getUpdateBy() );
+
+        return target;
+    }
+}

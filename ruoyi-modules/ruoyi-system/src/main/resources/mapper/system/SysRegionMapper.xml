@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.SysRegionMapper">
+
+    <resultMap id="SysRegionVoResult" type="com.ruoyi.system.domain.vo.SysRegionVo">
+        <result property="id" column="id"/>
+        <result property="code" column="code"/>
+        <result property="name" column="name"/>
+        <result property="fullName" column="full_name"/>
+        <result property="level" column="level"/>
+        <result property="parentCode" column="parent_code"/>
+        <result property="regionType" column="region_type"/>
+        <result property="status" column="status"/>
+    </resultMap>
+
+    <select id="selectRegionList" resultMap="SysRegionVoResult">
+        select
+            id,
+            code,
+            name,
+            full_name,
+            level,
+            parent_code,
+            region_type,
+            status
+        from sys_region
+                 ${ew.getCustomSqlSegment}
+    </select>
+
+</mapper>

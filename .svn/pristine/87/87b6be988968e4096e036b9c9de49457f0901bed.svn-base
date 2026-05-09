@@ -1,0 +1,3 @@
+ALTER TABLE `repair_notice`
+    ADD COLUMN `send_repair_date` date DEFAULT NULL COMMENT '送修日期' AFTER `repair_quantity`,
+    ADD KEY `idx_repair_notice_send_repair_date` (`send_repair_date`);

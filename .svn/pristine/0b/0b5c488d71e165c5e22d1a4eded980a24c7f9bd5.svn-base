@@ -1,0 +1,73 @@
+SET NAMES utf8mb4;
+
+-- 物品维修状态字典：用于 wms_item_sku.repair_status 的页面查询、展示和编辑
+INSERT INTO `sys_dict_type` (
+    `dict_id`, `dict_name`, `dict_type`, `status`, `create_by`, `create_time`, `remark`
+)
+SELECT 2051910010000000001, '物品维修状态', 'repair_status', '1', 'admin', NOW(), '物品维修状态'
+WHERE NOT EXISTS (
+    SELECT 1 FROM `sys_dict_type` WHERE `dict_type` = 'repair_status'
+);
+
+INSERT INTO `sys_dict_data` (
+    `dict_code`, `dict_sort`, `dict_label`, `dict_value`, `dict_type`, `css_class`, `list_class`,
+    `is_default`, `status`, `create_by`, `create_time`, `remark`
+)
+SELECT 2051910010000000010, 0, '待送修', '0', 'repair_status', NULL, 'info', 'Y', '1', 'admin', NOW(), '待送修'
+WHERE NOT EXISTS (
+    SELECT 1 FROM `sys_dict_data` WHERE `dict_type` = 'repair_status' AND `dict_value` = '0'
+);
+
+INSERT INTO `sys_dict_data` (
+    `dict_code`, `dict_sort`, `dict_label`, `dict_value`, `dict_type`, `css_class`, `list_class`,
+    `is_default`, `status`, `create_by`, `create_time`, `remark`
+)
+SELECT 2051910010000000011, 1, '送修中', '1', 'repair_status', NULL, 'warning', 'N', '1', 'admin', NOW(), '送修中'
+WHERE NOT EXISTS (
+    SELECT 1 FROM `sys_dict_data` WHERE `dict_type` = 'repair_status' AND `dict_value` = '1'
+);
+
+INSERT INTO `sys_dict_data` (
+    `dict_code`, `dict_sort`, `dict_label`, `dict_value`, `dict_type`, `css_class`, `list_class`,
+    `is_default`, `status`, `create_by`, `create_time`, `remark`
+)
+SELECT 2051910010000000012, 2, '维修中', '2', 'repair_status', NULL, 'warning', 'N', '1', 'admin', NOW(), '维修中'
+WHERE NOT EXISTS (
+    SELECT 1 FROM `sys_dict_data` WHERE `dict_type` = 'repair_status' AND `dict_value` = '2'
+);
+
+INSERT INTO `sys_dict_data` (
+    `dict_code`, `dict_sort`, `dict_label`, `dict_value`, `dict_type`, `css_class`, `list_class`,
+    `is_default`, `status`, `create_by`, `create_time`, `remark`
+)
+SELECT 2051910010000000013, 3, '已修复', '3', 'repair_status', NULL, 'success', 'N', '1', 'admin', NOW(), '已修复'
+WHERE NOT EXISTS (
+    SELECT 1 FROM `sys_dict_data` WHERE `dict_type` = 'repair_status' AND `dict_value` = '3'
+);
+
+INSERT INTO `sys_dict_data` (
+    `dict_code`, `dict_sort`, `dict_label`, `dict_value`, `dict_type`, `css_class`, `list_class`,
+    `is_default`, `status`, `create_by`, `create_time`, `remark`
+)
+SELECT 2051910010000000014, 4, '待回寄', '4', 'repair_status', NULL, 'primary', 'N', '1', 'admin', NOW(), '待回寄'
+WHERE NOT EXISTS (
+    SELECT 1 FROM `sys_dict_data` WHERE `dict_type` = 'repair_status' AND `dict_value` = '4'
+);
+
+INSERT INTO `sys_dict_data` (
+    `dict_code`, `dict_sort`, `dict_label`, `dict_value`, `dict_type`, `css_class`, `list_class`,
+    `is_default`, `status`, `create_by`, `create_time`, `remark`
+)
+SELECT 2051910010000000015, 5, '已回寄', '5', 'repair_status', NULL, 'success', 'N', '1', 'admin', NOW(), '已回寄'
+WHERE NOT EXISTS (
+    SELECT 1 FROM `sys_dict_data` WHERE `dict_type` = 'repair_status' AND `dict_value` = '5'
+);
+
+INSERT INTO `sys_dict_data` (
+    `dict_code`, `dict_sort`, `dict_label`, `dict_value`, `dict_type`, `css_class`, `list_class`,
+    `is_default`, `status`, `create_by`, `create_time`, `remark`
+)
+SELECT 2051910010000000016, 6, '报废', '6', 'repair_status', NULL, 'danger', 'N', '1', 'admin', NOW(), '报废'
+WHERE NOT EXISTS (
+    SELECT 1 FROM `sys_dict_data` WHERE `dict_type` = 'repair_status' AND `dict_value` = '6'
+);

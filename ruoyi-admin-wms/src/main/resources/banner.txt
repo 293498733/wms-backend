@@ -1,0 +1,4 @@
+Application Version: ${revision}
+Spring Boot Version: ${spring-boot.version}
+clientName: ${ruoyi.name}
+profiles-active: @profiles.active@

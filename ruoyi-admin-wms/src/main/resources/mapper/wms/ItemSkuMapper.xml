@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.wms.mapper.ItemSkuMapper">
+
+    <resultMap id="itemSkuMapVo" type="com.ruoyi.wms.domain.vo.ItemSkuMapVo">
+        <association property="item" javaType="com.ruoyi.wms.domain.vo.ItemVo">
+            <id property="id" column="item_id"/> <!-- 映射 item 的 id -->
+        </association>
+        <association property="itemSku" javaType="com.ruoyi.wms.domain.vo.ItemSkuVo">
+            <id property="id" column="sku_id"/> <!-- 映射 item 的 id -->
+        </association>
+    </resultMap>
+
+    <select id="queryItemSkuMapVos" resultMap="itemSkuMapVo">
+        select
+            sku.id as sku_id,
+            sku.*,
+            item.id as item_id,
+            item.*
+        from wms_item_sku sku
+        inner join wms_item item on sku.item_id=item.id
+        where sku.id in
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </select>
+
+    <select id="queryItemSkuMapVo" resultMap="itemSkuMapVo">
+        select
+        sku.id as sku_id,
+        sku.*,
+        item.id as item_id,
+        item.*
+        from wms_item_sku sku
+        inner join wms_item item on sku.item_id=item.id
+        where sku.id = #{id}
+    </select>
+
+    <select id="selectByBo" resultMap="itemSkuMapVo">
+        select
+            sku.id as sku_id,
+            sku.*,
+            item.id as item_id,
+            item.*
+        from wms_item_sku sku
+        inner join wms_item item on sku.item_id=item.id
+        inner join wms_item_category category on item.item_category=category.id
+        <where>
+            <if test="bo.itemName != null and bo.itemName != ''">
+                and item.item_name like concat('%', #{bo.itemName}, '%')
+            </if>
+            <if test="bo.itemCode != null and bo.itemCode != ''">
+                and item.item_code like concat('%', #{bo.itemCode}, '%')
+            </if>
+            <if test="bo.itemBrand != null">
+                and item.item_brand=#{bo.itemBrand}
+            </if>
+            <if test="bo.skuName != null and bo.skuName != ''">
+                and sku.sku_name like concat('%', #{bo.skuName}, '%')
+            </if>
+            <if test="bo.barcode != null and bo.barcode != ''">
+                and sku.barcode like concat('%', #{bo.barcode}, '%')
+            </if>
+            <if test="bo.itemCategory != null and bo.itemCategory != ''">
+                and (category.id=#{bo.itemCategory} or category.parent_id=#{bo.itemCategory})
+            </if>
+            <if test="bo.repairNoticeNo != null and bo.repairNoticeNo != ''">
+                and exists (
+                    select 1
+                    from repair_notice rn
+                    inner join repair_notice_detail rnd on rnd.notice_id = rn.id
+                    where rn.notice_no = #{bo.repairNoticeNo}
+                      and rn.status = '2'
+                      <if test="bo.currentDeptId != null">
+                          and rn.handler_dept_id = #{bo.currentDeptId}
+                      </if>
+                      and rnd.sku_id = sku.id
+                )
+            </if>
+            <if test="bo.skuIds != null and bo.skuIds.size() > 0">
+                and sku.id in
+                <foreach collection="bo.skuIds" item="skuId" open="(" separator="," close=")">
+                    #{skuId}
+                </foreach>
+            </if>
+            <if test="bo.excludeInStock != null and bo.excludeInStock and bo.warehouseId != null">
+                and not exists (
+                    select 1
+                    from wms_inventory inv
+                    where inv.sku_id = sku.id
+                      and inv.warehouse_id = #{bo.warehouseId}
+                      and inv.quantity > 0
+                )
+            </if>
+        </where>
+        order by sku.item_id desc
+    </select>
+
+
+    <select id="selectListByBo" resultMap="itemSkuMapVo">
+        select
+        sku.id as sku_id,
+        sku.*,
+        item.id as item_id,
+        item.*
+        from wms_item_sku sku
+        inner join wms_item item on sku.item_id=item.id
+        inner join wms_item_category category on item.item_category=category.id
+        <where>
+            <if test="bo.itemName != null and bo.itemName != ''">
+                and item.item_name like concat('%', #{bo.itemName}, '%')
+            </if>
+            <if test="bo.itemCode != null and bo.itemCode != ''">
+                and item.item_code like concat('%', #{bo.itemCode}, '%')
+            </if>
+            <if test="bo.itemBrand != null">
+                and item.item_brand=#{bo.itemBrand}
+            </if>
+            <if test="bo.skuName != null and bo.skuName != ''">
+                and sku.sku_name like concat('%', #{bo.skuName}, '%')
+            </if>
+            <if test="bo.barcode != null and bo.barcode != ''">
+                and sku.barcode like concat('%', #{bo.barcode}, '%')
+            </if>
+            <if test="bo.skuCode != null and bo.skuCode != ''">
+                and sku.sku_code=#{bo.skuCode}
+            </if>
+            <if test="bo.itemCategory != null and bo.itemCategory != ''">
+                and (category.id=#{bo.itemCategory} or category.parent_id=#{bo.itemCategory})
+            </if>
+            <if test="bo.repairNoticeNo != null and bo.repairNoticeNo != ''">
+                and exists (
+                    select 1
+                    from repair_notice rn
+                    inner join repair_notice_detail rnd on rnd.notice_id = rn.id
+                    where rn.notice_no = #{bo.repairNoticeNo}
+                      and rn.status = '2'
+                      <if test="bo.currentDeptId != null">
+                          and rn.handler_dept_id = #{bo.currentDeptId}
+                      </if>
+                      and rnd.sku_id = sku.id
+                )
+            </if>
+            <if test="bo.skuIds != null and bo.skuIds.size() > 0">
+                and sku.id in
+                <foreach collection="bo.skuIds" item="skuId" open="(" separator="," close=")">
+                    #{skuId}
+                </foreach>
+            </if>
+            <if test="bo.excludeInStock != null and bo.excludeInStock and bo.warehouseId != null">
+                and not exists (
+                    select 1
+                    from wms_inventory inv
+                    where inv.sku_id = sku.id
+                      and inv.warehouse_id = #{bo.warehouseId}
+                      and inv.quantity > 0
+                )
+            </if>
+        </where>
+        order by sku.item_id desc
+    </select>
+
+    <select id="selectPageByItemIdForRepairNotice" resultType="com.ruoyi.wms.domain.vo.ItemSkuVo">
+        select sku.*
+        from wms_item_sku sku
+        where sku.item_id = #{bo.itemId}
+        <if test="bo.skuName != null and bo.skuName != ''">
+            and (
+                sku.sku_name like concat('%', #{bo.skuName}, '%')
+                or sku.sku_code like concat('%', #{bo.skuName}, '%')
+                or sku.barcode like concat('%', #{bo.skuName}, '%')
+            )
+        </if>
+        and not exists (
+            select 1
+            from repair_notice_detail rnd
+            inner join repair_notice rn on rn.id = rnd.notice_id
+            where rnd.sku_id = sku.id
+              and rn.status != '9'
+              <if test="bo.currentNoticeId != null">
+                  and rn.id != #{bo.currentNoticeId}
+              </if>
+        )
+        order by sku.id desc
+    </select>
+
+    <update id="batchUpdateRepairStatus">
+        UPDATE wms_item_sku
+        SET repair_status = #{repairStatus}
+        WHERE id IN
+        <foreach collection="skuIds" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </update>
+</mapper>

@@ -1,0 +1,11 @@
+SET NAMES utf8mb4;
+
+ALTER TABLE `repair_notice`
+    ADD COLUMN `return_contact_id` bigint(20) DEFAULT NULL COMMENT '回寄联系人ID' AFTER `return_address`,
+    ADD COLUMN `return_contact_name` varchar(50) DEFAULT NULL COMMENT '回寄联系人' AFTER `return_contact_id`,
+    ADD COLUMN `repair_address` varchar(500) DEFAULT NULL COMMENT '寄修地址' AFTER `return_contact_name`,
+    ADD COLUMN `repair_contact_id` bigint(20) DEFAULT NULL COMMENT '寄修联系人ID' AFTER `repair_address`,
+    ADD COLUMN `repair_contact_name` varchar(50) DEFAULT NULL COMMENT '寄修联系人' AFTER `repair_contact_id`,
+    ADD COLUMN `return_contact_phone` varchar(20) DEFAULT NULL COMMENT '回寄联系人电话' AFTER `return_contact_name`,
+    ADD KEY `idx_repair_notice_return_contact_id` (`return_contact_id`),
+    ADD KEY `idx_repair_notice_repair_contact_id` (`repair_contact_id`);

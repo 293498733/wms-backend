@@ -1,0 +1,11 @@
+SET NAMES utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `repair_notice_detail` (
+                                                      `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT 'Primary key',
+                                                      `notice_id` bigint(20) NOT NULL COMMENT 'Repair notice id',
+                                                      `sku_id` bigint(20) NOT NULL COMMENT 'WMS item sku id',
+                                                      PRIMARY KEY (`id`),
+                                                      UNIQUE KEY `uk_notice_sku` (`notice_id`,`sku_id`),
+                                                      KEY `idx_notice_id` (`notice_id`),
+                                                      KEY `idx_sku_id` (`sku_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC COMMENT='维修通知单-sku关联表';

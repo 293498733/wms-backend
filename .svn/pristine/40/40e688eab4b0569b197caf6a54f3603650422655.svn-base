@@ -1,0 +1,91 @@
+package com.ruoyi.common.log.event;
+
+import com.ruoyi.system.domain.bo.SysOperLogBo;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.Arrays;
+import javax.annotation.processing.Generated;
+import org.springframework.stereotype.Component;
+
+@Generated(
+    value = "org.mapstruct.ap.MappingProcessor",
+    date = "2026-02-24T09:11:18+0800",
+    comments = "version: 1.5.5.Final, compiler: javac, environment: Java 17.0.11 (Oracle Corporation)"
+)
+@Component
+public class OperLogEventToSysOperLogBoMapperImpl implements OperLogEventToSysOperLogBoMapper {
+
+    @Override
+    public SysOperLogBo convert(OperLogEvent arg0) {
+        if ( arg0 == null ) {
+            return null;
+        }
+
+        SysOperLogBo sysOperLogBo = new SysOperLogBo();
+
+        sysOperLogBo.setOperId( arg0.getOperId() );
+        sysOperLogBo.setTitle( arg0.getTitle() );
+        sysOperLogBo.setBusinessType( arg0.getBusinessType() );
+        Integer[] businessTypes = arg0.getBusinessTypes();
+        if ( businessTypes != null ) {
+            sysOperLogBo.setBusinessTypes( Arrays.copyOf( businessTypes, businessTypes.length ) );
+        }
+        sysOperLogBo.setMethod( arg0.getMethod() );
+        sysOperLogBo.setRequestMethod( arg0.getRequestMethod() );
+        sysOperLogBo.setOperatorType( arg0.getOperatorType() );
+        sysOperLogBo.setOperName( arg0.getOperName() );
+        sysOperLogBo.setDeptName( arg0.getDeptName() );
+        sysOperLogBo.setOperUrl( arg0.getOperUrl() );
+        sysOperLogBo.setOperIp( arg0.getOperIp() );
+        sysOperLogBo.setOperLocation( arg0.getOperLocation() );
+        sysOperLogBo.setOperParam( arg0.getOperParam() );
+        sysOperLogBo.setJsonResult( arg0.getJsonResult() );
+        sysOperLogBo.setStatus( arg0.getStatus() );
+        sysOperLogBo.setErrorMsg( arg0.getErrorMsg() );
+        if ( arg0.getOperTime() != null ) {
+            sysOperLogBo.setOperTime( LocalDateTime.ofInstant( arg0.getOperTime().toInstant(), ZoneId.of( "UTC" ) ) );
+        }
+        sysOperLogBo.setCostTime( arg0.getCostTime() );
+
+        return sysOperLogBo;
+    }
+
+    @Override
+    public SysOperLogBo convert(OperLogEvent source, SysOperLogBo target) {
+        if ( source == null ) {
+            return target;
+        }
+
+        target.setOperId( source.getOperId() );
+        target.setTitle( source.getTitle() );
+        target.setBusinessType( source.getBusinessType() );
+        Integer[] businessTypes = source.getBusinessTypes();
+        if ( businessTypes != null ) {
+            target.setBusinessTypes( Arrays.copyOf( businessTypes, businessTypes.length ) );
+        }
+        else {
+            target.setBusinessTypes( null );
+        }
+        target.setMethod( source.getMethod() );
+        target.setRequestMethod( source.getRequestMethod() );
+        target.setOperatorType( source.getOperatorType() );
+        target.setOperName( source.getOperName() );
+        target.setDeptName( source.getDeptName() );
+        target.setOperUrl( source.getOperUrl() );
+        target.setOperIp( source.getOperIp() );
+        target.setOperLocation( source.getOperLocation() );
+        target.setOperParam( source.getOperParam() );
+        target.setJsonResult( source.getJsonResult() );
+        target.setStatus( source.getStatus() );
+        target.setErrorMsg( source.getErrorMsg() );
+        if ( source.getOperTime() != null ) {
+            target.setOperTime( LocalDateTime.ofInstant( source.getOperTime().toInstant(), ZoneId.of( "UTC" ) ) );
+        }
+        else {
+            target.setOperTime( null );
+        }
+        target.setCostTime( source.getCostTime() );
+
+        return target;
+    }
+}

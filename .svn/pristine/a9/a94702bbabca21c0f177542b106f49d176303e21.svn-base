@@ -1,0 +1,16 @@
+package com.ruoyi.demo.domain.entity;
+
+import com.ruoyi.demo.domain.vo.TestTreeVo;
+import io.github.linpeilie.AutoMapperConfig;
+import io.github.linpeilie.BaseMapper;
+import org.mapstruct.Mapper;
+import org.mapstruct.MappingTarget;
+
+@Mapper(
+    config = AutoMapperConfig.class,
+    uses = {},
+    imports = {}
+)
+public interface TestTreeToTestTreeVoMapper extends BaseMapper<TestTree, TestTreeVo> {
+  TestTreeVo convert(TestTree source, @MappingTarget TestTreeVo target);
+}

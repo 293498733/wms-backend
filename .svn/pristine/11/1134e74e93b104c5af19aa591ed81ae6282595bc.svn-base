@@ -1,0 +1,102 @@
+package com.ruoyi.system.domain.bo;
+
+import com.ruoyi.system.domain.entity.SysOperLog;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import javax.annotation.processing.Generated;
+import org.springframework.stereotype.Component;
+
+@Generated(
+    value = "org.mapstruct.ap.MappingProcessor",
+    date = "2026-02-24T09:11:18+0800",
+    comments = "version: 1.5.5.Final, compiler: javac, environment: Java 17.0.11 (Oracle Corporation)"
+)
+@Component
+public class SysOperLogBoToSysOperLogMapperImpl implements SysOperLogBoToSysOperLogMapper {
+
+    @Override
+    public SysOperLog convert(SysOperLogBo arg0) {
+        if ( arg0 == null ) {
+            return null;
+        }
+
+        SysOperLog sysOperLog = new SysOperLog();
+
+        sysOperLog.setOperId( arg0.getOperId() );
+        sysOperLog.setTitle( arg0.getTitle() );
+        sysOperLog.setBusinessType( arg0.getBusinessType() );
+        Integer[] businessTypes = arg0.getBusinessTypes();
+        if ( businessTypes != null ) {
+            sysOperLog.setBusinessTypes( Arrays.copyOf( businessTypes, businessTypes.length ) );
+        }
+        sysOperLog.setMethod( arg0.getMethod() );
+        sysOperLog.setRequestMethod( arg0.getRequestMethod() );
+        sysOperLog.setOperatorType( arg0.getOperatorType() );
+        sysOperLog.setOperName( arg0.getOperName() );
+        sysOperLog.setDeptName( arg0.getDeptName() );
+        sysOperLog.setOperUrl( arg0.getOperUrl() );
+        sysOperLog.setOperIp( arg0.getOperIp() );
+        sysOperLog.setOperLocation( arg0.getOperLocation() );
+        sysOperLog.setOperParam( arg0.getOperParam() );
+        sysOperLog.setJsonResult( arg0.getJsonResult() );
+        sysOperLog.setStatus( arg0.getStatus() );
+        sysOperLog.setErrorMsg( arg0.getErrorMsg() );
+        sysOperLog.setOperTime( arg0.getOperTime() );
+        Map<String, Object> map = arg0.getParams();
+        if ( map != null ) {
+            sysOperLog.setParams( new LinkedHashMap<String, Object>( map ) );
+        }
+
+        return sysOperLog;
+    }
+
+    @Override
+    public SysOperLog convert(SysOperLogBo source, SysOperLog target) {
+        if ( source == null ) {
+            return target;
+        }
+
+        target.setOperId( source.getOperId() );
+        target.setTitle( source.getTitle() );
+        target.setBusinessType( source.getBusinessType() );
+        Integer[] businessTypes = source.getBusinessTypes();
+        if ( businessTypes != null ) {
+            target.setBusinessTypes( Arrays.copyOf( businessTypes, businessTypes.length ) );
+        }
+        else {
+            target.setBusinessTypes( null );
+        }
+        target.setMethod( source.getMethod() );
+        target.setRequestMethod( source.getRequestMethod() );
+        target.setOperatorType( source.getOperatorType() );
+        target.setOperName( source.getOperName() );
+        target.setDeptName( source.getDeptName() );
+        target.setOperUrl( source.getOperUrl() );
+        target.setOperIp( source.getOperIp() );
+        target.setOperLocation( source.getOperLocation() );
+        target.setOperParam( source.getOperParam() );
+        target.setJsonResult( source.getJsonResult() );
+        target.setStatus( source.getStatus() );
+        target.setErrorMsg( source.getErrorMsg() );
+        target.setOperTime( source.getOperTime() );
+        if ( target.getParams() != null ) {
+            Map<String, Object> map = source.getParams();
+            if ( map != null ) {
+                target.getParams().clear();
+                target.getParams().putAll( map );
+            }
+            else {
+                target.setParams( null );
+            }
+        }
+        else {
+            Map<String, Object> map = source.getParams();
+            if ( map != null ) {
+                target.setParams( new LinkedHashMap<String, Object>( map ) );
+            }
+        }
+
+        return target;
+    }
+}

@@ -1,0 +1,26 @@
+2026-02-03 17:28:09 [background-preinit] INFO  o.h.validator.internal.util.Version - HV000001: Hibernate Validator 8.0.1.Final
+2026-02-03 17:28:09 [main] INFO  com.ruoyi.test.TagUnitTest - Starting TagUnitTest using Java 17.0.17 with PID 41388 (started by sheng in D:\赛尔通信\zhaopiao\newzhaobiao\weihu\wms-ruoyi-master\ruoyi-admin-wms)
+2026-02-03 17:28:09 [main] INFO  com.ruoyi.test.TagUnitTest - The following 1 profile is active: "dev"
+2026-02-03 17:28:29 [main] INFO  c.b.d.d.DynamicRoutingDataSource - dynamic-datasource detect P6SPY plugin and enabled it
+2026-02-03 17:28:30 [main] INFO  com.zaxxer.hikari.HikariDataSource - master - Starting...
+2026-02-03 17:28:32 [main] INFO  com.zaxxer.hikari.pool.HikariPool - master - Added connection com.mysql.cj.jdbc.ConnectionImpl@2e51ede1
+2026-02-03 17:28:32 [main] INFO  com.zaxxer.hikari.HikariDataSource - master - Start completed.
+2026-02-03 17:28:32 [main] INFO  c.b.d.d.DynamicRoutingDataSource - dynamic-datasource - add a datasource named [slave] success
+2026-02-03 17:28:32 [main] INFO  c.b.d.d.DynamicRoutingDataSource - dynamic-datasource - add a datasource named [master] success
+2026-02-03 17:28:32 [main] INFO  c.b.d.d.DynamicRoutingDataSource - dynamic-datasource initial loaded [2] datasource,primary datasource named [master]
+2026-02-03 17:28:46 [main] INFO  c.r.common.redis.config.RedisConfig - 初始化 redis 配置
+2026-02-03 17:28:47 [main] INFO  org.redisson.Version - Redisson 3.29.0
+2026-02-03 17:28:49 [redisson-netty-1-5] INFO  o.r.connection.ConnectionsHolder - 1 connections initialized for localhost/127.0.0.1:6379
+2026-02-03 17:28:49 [redisson-netty-1-4] INFO  o.r.connection.ConnectionsHolder - 8 connections initialized for localhost/127.0.0.1:6379
+2026-02-03 17:28:55 [main] INFO  c.r.common.json.config.JacksonConfig - 初始化 jackson 配置
+2026-02-03 17:29:01 [main] INFO  com.ruoyi.test.TagUnitTest - Started TagUnitTest in 54.169 seconds (process running for 59.214)
+2026-02-03 17:29:02 [main] INFO  c.r.s.runner.SystemApplicationRunner - 初始化OSS配置成功
+2026-02-03 17:29:02 [main] INFO  c.r.s.runner.SystemApplicationRunner - 加载参数缓存数据成功
+2026-02-03 17:29:02 [main] INFO  c.r.s.runner.SystemApplicationRunner - 加载字典缓存数据成功
+2026-02-03 17:29:05 [SpringApplicationShutdownHook] INFO  c.r.c.core.config.ThreadPoolConfig - ====关闭后台任务任务线程池====
+2026-02-03 17:29:05 [SpringApplicationShutdownHook] INFO  c.b.d.d.DynamicRoutingDataSource - dynamic-datasource start closing ....
+2026-02-03 17:29:05 [SpringApplicationShutdownHook] INFO  c.b.d.d.d.DefaultDataSourceDestroyer - dynamic-datasource close the datasource named [slave] success,
+2026-02-03 17:29:05 [SpringApplicationShutdownHook] INFO  com.zaxxer.hikari.HikariDataSource - master - Shutdown initiated...
+2026-02-03 17:29:06 [SpringApplicationShutdownHook] INFO  com.zaxxer.hikari.HikariDataSource - master - Shutdown completed.
+2026-02-03 17:29:06 [SpringApplicationShutdownHook] INFO  c.b.d.d.d.DefaultDataSourceDestroyer - dynamic-datasource close the datasource named [master] success,
+2026-02-03 17:29:06 [SpringApplicationShutdownHook] INFO  c.b.d.d.DynamicRoutingDataSource - dynamic-datasource all closed success,bye

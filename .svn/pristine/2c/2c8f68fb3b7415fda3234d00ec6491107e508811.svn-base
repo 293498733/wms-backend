@@ -1,0 +1,16 @@
+D:\赛尔通信\zhaopiao\newzhaobiao\weihu\wms-ruoyi-master\ruoyi-common\ruoyi-common-mybatis\src\main\java\com\ruoyi\common\mybatis\helper\DataPermissionHelper.java
+D:\赛尔通信\zhaopiao\newzhaobiao\weihu\wms-ruoyi-master\ruoyi-common\ruoyi-common-mybatis\src\main\java\com\ruoyi\common\mybatis\interceptor\PlusDataPermissionInterceptor.java
+D:\赛尔通信\zhaopiao\newzhaobiao\weihu\wms-ruoyi-master\ruoyi-common\ruoyi-common-mybatis\src\main\java\com\ruoyi\common\mybatis\core\domain\BaseVo.java
+D:\赛尔通信\zhaopiao\newzhaobiao\weihu\wms-ruoyi-master\ruoyi-common\ruoyi-common-mybatis\src\main\java\com\ruoyi\common\mybatis\core\page\TableDataInfo.java
+D:\赛尔通信\zhaopiao\newzhaobiao\weihu\wms-ruoyi-master\ruoyi-common\ruoyi-common-mybatis\src\main\java\com\ruoyi\common\mybatis\config\MybatisPlusConfig.java
+D:\赛尔通信\zhaopiao\newzhaobiao\weihu\wms-ruoyi-master\ruoyi-common\ruoyi-common-mybatis\src\main\java\com\ruoyi\common\mybatis\core\domain\BaseHistoryEntity.java
+D:\赛尔通信\zhaopiao\newzhaobiao\weihu\wms-ruoyi-master\ruoyi-common\ruoyi-common-mybatis\src\main\java\com\ruoyi\common\mybatis\enums\DataScopeType.java
+D:\赛尔通信\zhaopiao\newzhaobiao\weihu\wms-ruoyi-master\ruoyi-common\ruoyi-common-mybatis\src\main\java\com\ruoyi\common\mybatis\handler\InjectionMetaObjectHandler.java
+D:\赛尔通信\zhaopiao\newzhaobiao\weihu\wms-ruoyi-master\ruoyi-common\ruoyi-common-mybatis\src\main\java\com\ruoyi\common\mybatis\helper\DataBaseHelper.java
+D:\赛尔通信\zhaopiao\newzhaobiao\weihu\wms-ruoyi-master\ruoyi-common\ruoyi-common-mybatis\src\main\java\com\ruoyi\common\mybatis\annotation\DataColumn.java
+D:\赛尔通信\zhaopiao\newzhaobiao\weihu\wms-ruoyi-master\ruoyi-common\ruoyi-common-mybatis\src\main\java\com\ruoyi\common\mybatis\handler\MybatisExceptionHandler.java
+D:\赛尔通信\zhaopiao\newzhaobiao\weihu\wms-ruoyi-master\ruoyi-common\ruoyi-common-mybatis\src\main\java\com\ruoyi\common\mybatis\core\page\PageQuery.java
+D:\赛尔通信\zhaopiao\newzhaobiao\weihu\wms-ruoyi-master\ruoyi-common\ruoyi-common-mybatis\src\main\java\com\ruoyi\common\mybatis\handler\PlusDataPermissionHandler.java
+D:\赛尔通信\zhaopiao\newzhaobiao\weihu\wms-ruoyi-master\ruoyi-common\ruoyi-common-mybatis\src\main\java\com\ruoyi\common\mybatis\core\domain\BaseEntity.java
+D:\赛尔通信\zhaopiao\newzhaobiao\weihu\wms-ruoyi-master\ruoyi-common\ruoyi-common-mybatis\src\main\java\com\ruoyi\common\mybatis\core\mapper\BaseMapperPlus.java
+D:\赛尔通信\zhaopiao\newzhaobiao\weihu\wms-ruoyi-master\ruoyi-common\ruoyi-common-mybatis\src\main\java\com\ruoyi\common\mybatis\annotation\DataPermission.java

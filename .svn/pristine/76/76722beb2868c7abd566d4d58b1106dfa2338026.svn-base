@@ -1,0 +1,76 @@
+package com.ruoyi.demo.domain.entity;
+
+import com.ruoyi.demo.domain.bo.TestTreeBo;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import javax.annotation.processing.Generated;
+import org.springframework.stereotype.Component;
+
+@Generated(
+    value = "org.mapstruct.ap.MappingProcessor",
+    date = "2026-04-27T09:43:46+0800",
+    comments = "version: 1.5.5.Final, compiler: javac, environment: Java 17.0.18 (Microsoft)"
+)
+@Component
+public class TestTreeToTestTreeBoMapperImpl implements TestTreeToTestTreeBoMapper {
+
+    @Override
+    public TestTreeBo convert(TestTree arg0) {
+        if ( arg0 == null ) {
+            return null;
+        }
+
+        TestTreeBo testTreeBo = new TestTreeBo();
+
+        testTreeBo.setSearchValue( arg0.getSearchValue() );
+        testTreeBo.setCreateBy( arg0.getCreateBy() );
+        testTreeBo.setCreateTime( arg0.getCreateTime() );
+        testTreeBo.setUpdateBy( arg0.getUpdateBy() );
+        testTreeBo.setUpdateTime( arg0.getUpdateTime() );
+        Map<String, Object> map = arg0.getParams();
+        if ( map != null ) {
+            testTreeBo.setParams( new LinkedHashMap<String, Object>( map ) );
+        }
+        testTreeBo.setId( arg0.getId() );
+        testTreeBo.setDeptId( arg0.getDeptId() );
+        testTreeBo.setUserId( arg0.getUserId() );
+        testTreeBo.setTreeName( arg0.getTreeName() );
+
+        return testTreeBo;
+    }
+
+    @Override
+    public TestTreeBo convert(TestTree source, TestTreeBo target) {
+        if ( source == null ) {
+            return target;
+        }
+
+        target.setSearchValue( source.getSearchValue() );
+        target.setCreateBy( source.getCreateBy() );
+        target.setCreateTime( source.getCreateTime() );
+        target.setUpdateBy( source.getUpdateBy() );
+        target.setUpdateTime( source.getUpdateTime() );
+        if ( target.getParams() != null ) {
+            Map<String, Object> map = source.getParams();
+            if ( map != null ) {
+                target.getParams().clear();
+                target.getParams().putAll( map );
+            }
+            else {
+                target.setParams( null );
+            }
+        }
+        else {
+            Map<String, Object> map = source.getParams();
+            if ( map != null ) {
+                target.setParams( new LinkedHashMap<String, Object>( map ) );
+            }
+        }
+        target.setId( source.getId() );
+        target.setDeptId( source.getDeptId() );
+        target.setUserId( source.getUserId() );
+        target.setTreeName( source.getTreeName() );
+
+        return target;
+    }
+}
