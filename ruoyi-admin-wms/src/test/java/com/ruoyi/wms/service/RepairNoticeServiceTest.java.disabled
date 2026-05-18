@@ -1,0 +1,481 @@
+package com.ruoyi.wms.service;
+
+import com.ruoyi.common.core.exception.ServiceException;
+import com.ruoyi.wms.domain.vo.ItemSkuVo;
+import com.ruoyi.wms.domain.vo.ItemVo;
+import com.ruoyi.wms.domain.vo.RepairNoticeCheckDetailVo.CheckDetailItem;
+import com.ruoyi.wms.domain.vo.RepairNoticeCheckDetailVo.GroupedCheckDetail;
+import com.ruoyi.wms.domain.vo.RepairNoticeDetailVo;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * 返修通知单服务 - 分组构建与匹配逻辑单元测试
+ * <p>
+ * 测试 {@link RepairNoticeService} 中的分组构建和匹配校验方法。
+ * 由于 buildGroupedDetails 和 buildCheckDetailItems 均为私有方法，通过反射调用。
+ */
+@Tag("dev")
+@DisplayName("RepairNoticeService - 分组构建与匹配测试")
+class RepairNoticeServiceTest {
+
+    /**
+     * 通过反射调用 RepairNoticeService.buildGroupedDetails 私有方法
+     */
+    @SuppressWarnings("unchecked")
+    private List<GroupedCheckDetail> invokeBuildGroupedDetails(List<CheckDetailItem> items) throws Exception {
+        RepairNoticeService service = new RepairNoticeService(null, null, null, null, null, null, null, null);
+        Method method = RepairNoticeService.class.getDeclaredMethod("buildGroupedDetails", List.class);
+        method.setAccessible(true);
+        return (List<GroupedCheckDetail>) method.invoke(service, items);
+    }
+
+    /**
+     * 通过反射调用 RepairNoticeService.buildCheckDetailItems 私有方法
+     */
+    @SuppressWarnings("unchecked")
+    private List<CheckDetailItem> invokeBuildCheckDetailItems(List<RepairNoticeDetailVo> details) throws Exception {
+        RepairNoticeService service = new RepairNoticeService(null, null, null, null, null, null, null, null);
+        Method method = RepairNoticeService.class.getDeclaredMethod("buildCheckDetailItems", List.class);
+        method.setAccessible(true);
+        return (List<CheckDetailItem>) method.invoke(service, details);
+    }
+
+    // ==================== 分组正确性测试 ====================
+
+    @Test
+    @DisplayName("按规格型号分组 - 5条明细分为3+2两个分组")
+    void testBuildGroupedDetails_withMultipleSkuNames_shouldGroupCorrectly() throws Exception {
+        List<CheckDetailItem> items = new ArrayList<>();
+
+        // 3条规格A
+        items.add(createItem(1L, "规格A", "物品1", "BC001"));
+        items.add(createItem(2L, "规格A", "物品2", "BC002"));
+        items.add(createItem(3L, "规格A", "物品3", "BC003"));
+        // 2条规格B
+        items.add(createItem(4L, "规格B", "物品4", "BC004"));
+        items.add(createItem(5L, "规格B", "物品5", "BC005"));
+
+        List<GroupedCheckDetail> result = invokeBuildGroupedDetails(items);
+
+        assertEquals(2, result.size(), "应返回2个分组");
+
+        GroupedCheckDetail groupA = result.stream()
+            .filter(g -> "规格A".equals(g.getSkuName()))
+            .findFirst().orElse(null);
+        GroupedCheckDetail groupB = result.stream()
+            .filter(g -> "规格B".equals(g.getSkuName()))
+            .findFirst().orElse(null);
+
+        assertNotNull(groupA, "规格A分组应存在");
+        assertNotNull(groupB, "规格B分组应存在");
+
+        assertEquals(3L, groupA.getTotalExpectedQuantity(), "规格A预期数量应为3");
+        assertEquals(3L, groupA.getTotalActualQuantity(), "规格A实际数量应为3（默认=预期）");
+        assertTrue(groupA.getMatched(), "规格A应匹配");
+
+        assertEquals(2L, groupB.getTotalExpectedQuantity(), "规格B预期数量应为2");
+        assertEquals(2L, groupB.getTotalActualQuantity(), "规格B实际数量应为2（默认=预期）");
+        assertTrue(groupB.getMatched(), "规格B应匹配");
+
+        assertEquals(3, groupA.getItems().size(), "规格A应有3条明细");
+        assertEquals(2, groupB.getItems().size(), "规格B应有2条明细");
+    }
+
+    // ==================== 匹配逻辑测试 ====================
+
+    @Test
+    @DisplayName("分组匹配 - 汇总实际=预期时 matched=true")
+    void testBuildGroupedDetails_whenActualEqualsExpected_shouldBeMatched() throws Exception {
+        List<CheckDetailItem> items = new ArrayList<>();
+        items.add(createItem(1L, "规格A", "物品1", "BC001"));
+        items.add(createItem(2L, "规格A", "物品2", "BC002"));
+
+        // 修改实际数量：2条明细实际数量分别为1和1（总和2=预期2）
+        items.get(0).setActualQuantity(1L);
+        items.get(1).setActualQuantity(1L);
+
+        List<GroupedCheckDetail> result = invokeBuildGroupedDetails(items);
+        GroupedCheckDetail group = result.get(0);
+
+        assertEquals(2L, group.getTotalExpectedQuantity());
+        assertEquals(2L, group.getTotalActualQuantity());
+        assertTrue(group.getMatched(), "实际=预期时应匹配");
+    }
+
+    @Test
+    @DisplayName("分组匹配 - 汇总实际≠预期时 matched=false")
+    void testBuildGroupedDetails_whenActualNotEqualsExpected_shouldNotBeMatched() throws Exception {
+        List<CheckDetailItem> items = new ArrayList<>();
+        items.add(createItem(1L, "规格A", "物品1", "BC001"));
+        items.add(createItem(2L, "规格A", "物品2", "BC002"));
+
+        // 修改实际数量：2条明细实际数量分别为1和0（总和1≠预期2）
+        items.get(0).setActualQuantity(1L);
+        items.get(1).setActualQuantity(0L);
+
+        List<GroupedCheckDetail> result = invokeBuildGroupedDetails(items);
+        GroupedCheckDetail group = result.get(0);
+
+        assertEquals(2L, group.getTotalExpectedQuantity());
+        assertEquals(1L, group.getTotalActualQuantity());
+        assertFalse(group.getMatched(), "实际≠预期时应不匹配");
+    }
+
+    // ==================== 空列表测试 ====================
+
+    @Test
+    @DisplayName("空明细列表 - 返回空列表而非空指针")
+    void testBuildGroupedDetails_withEmptyList_shouldReturnEmptyList() throws Exception {
+        List<GroupedCheckDetail> result = invokeBuildGroupedDetails(Collections.emptyList());
+        assertNotNull(result, "空列表应返回非空集合");
+        assertTrue(result.isEmpty(), "空列表应返回空集合");
+    }
+
+    // ==================== skuName 为空测试 ====================
+
+    @Test
+    @DisplayName("skuName为null - 归入'未知规格'分组")
+    void testBuildGroupedDetails_withNullSkuName_shouldGroupToUnknown() throws Exception {
+        List<CheckDetailItem> items = new ArrayList<>();
+        items.add(createItem(1L, null, "物品1", "BC001"));
+
+        List<GroupedCheckDetail> result = invokeBuildGroupedDetails(items);
+
+        assertEquals(1, result.size(), "应返回1个分组");
+        assertEquals("未知规格", result.get(0).getSkuName(), "null skuName 应归入'未知规格'");
+    }
+
+    // ==================== 多分组汇总测试 ====================
+
+    @Test
+    @DisplayName("多个分组各自独立匹配 - 一组匹配一组不匹配")
+    void testBuildGroupedDetails_mixedMatchStatus_shouldBeIndependent() throws Exception {
+        List<CheckDetailItem> items = new ArrayList<>();
+
+        // 规格A：3条，实际=3（匹配）
+        items.add(createItem(1L, "规格A", "物品1", "BC001"));
+        items.add(createItem(2L, "规格A", "物品2", "BC002"));
+        items.add(createItem(3L, "规格A", "物品3", "BC003"));
+        items.get(0).setActualQuantity(1L);
+        items.get(1).setActualQuantity(1L);
+        items.get(2).setActualQuantity(1L);
+
+        // 规格B：2条，实际=1（不匹配）
+        items.add(createItem(4L, "规格B", "物品4", "BC004"));
+        items.add(createItem(5L, "规格B", "物品5", "BC005"));
+        items.get(3).setActualQuantity(1L);
+        items.get(4).setActualQuantity(0L);
+
+        List<GroupedCheckDetail> result = invokeBuildGroupedDetails(items);
+
+        GroupedCheckDetail groupA = result.stream().filter(g -> "规格A".equals(g.getSkuName())).findFirst().orElse(null);
+        GroupedCheckDetail groupB = result.stream().filter(g -> "规格B".equals(g.getSkuName())).findFirst().orElse(null);
+
+        assertNotNull(groupA);
+        assertNotNull(groupB);
+        assertTrue(groupA.getMatched(), "规格A应匹配");
+        assertFalse(groupB.getMatched(), "规格B应不匹配");
+    }
+
+    // ==================== 物品名称取值测试 ====================
+
+    @Test
+    @DisplayName("分组itemName - 取组内第一个非空物品名称")
+    void testBuildGroupedDetails_itemName_shouldPickFirstNonNull() throws Exception {
+        List<CheckDetailItem> items = new ArrayList<>();
+        // 第一个明细 itemName 为 null
+        CheckDetailItem item1 = createItem(1L, "规格A", null, "BC001");
+        // 第二个明细 itemName 非 null
+        CheckDetailItem item2 = createItem(2L, "规格A", "物品2", "BC002");
+        items.add(item1);
+        items.add(item2);
+
+        List<GroupedCheckDetail> result = invokeBuildGroupedDetails(items);
+        GroupedCheckDetail group = result.get(0);
+
+        assertEquals("物品2", group.getItemName(), "分组 itemName 应为第一个非空物品名称");
+    }
+
+    // ==================== buildCheckDetailItems 测试 ====================
+
+    @Test
+    @DisplayName("buildCheckDetailItems - 从 RepairNoticeDetailVo 的 itemSku/item 字段读取数据")
+    void testBuildCheckDetailItems_usesRepairNoticeDetailVoData() throws Exception {
+        // 准备 RepairNoticeDetailVo 数据，设置 itemSku 和 item
+        RepairNoticeDetailVo detailVo1 = createDetailVo(1L, "规格A", "BC001", "物品1");
+        RepairNoticeDetailVo detailVo2 = createDetailVo(2L, "规格B", "BC002", "物品2");
+        List<RepairNoticeDetailVo> details = Arrays.asList(detailVo1, detailVo2);
+
+        List<CheckDetailItem> items = invokeBuildCheckDetailItems(details);
+
+        assertNotNull(items, "返回结果不应为 null");
+        assertEquals(2, items.size(), "应返回2条明细");
+
+        // 验证第一条明细
+        CheckDetailItem item1 = items.get(0);
+        assertEquals(1L, item1.getSkuId());
+        assertEquals("规格A", item1.getSkuName());
+        assertEquals("BC001", item1.getBarcode());
+        assertEquals("物品1", item1.getItemName());
+        assertEquals(Long.valueOf(1L), item1.getExpectedQuantity(), "默认预期数量应为1");
+        assertEquals(Long.valueOf(1L), item1.getActualQuantity(), "默认实际数量应为1");
+        assertTrue(item1.getMatched(), "默认匹配状态应为 true");
+
+        // 验证第二条明细
+        CheckDetailItem item2 = items.get(1);
+        assertEquals(2L, item2.getSkuId());
+        assertEquals("规格B", item2.getSkuName());
+        assertEquals("BC002", item2.getBarcode());
+        assertEquals("物品2", item2.getItemName());
+    }
+
+    @Test
+    @DisplayName("buildCheckDetailItems - itemSku 为 null 时 skuName 和 barcode 为 null")
+    void testBuildCheckDetailItems_withNullItemSku_shouldHandleGracefully() throws Exception {
+        RepairNoticeDetailVo detailVo = new RepairNoticeDetailVo();
+        detailVo.setSkuId(1L);
+        detailVo.setItemSku(null); // itemSku 为 null
+        // 只设置 item
+        ItemVo item = new ItemVo();
+        item.setItemName("物品1");
+        detailVo.setItem(item);
+
+        List<CheckDetailItem> items = invokeBuildCheckDetailItems(Collections.singletonList(detailVo));
+
+        assertEquals(1, items.size());
+        CheckDetailItem result = items.get(0);
+        assertNull(result.getSkuName(), "itemSku 为 null 时 skuName 应为 null");
+        assertNull(result.getBarcode(), "itemSku 为 null 时 barcode 应为 null");
+        assertEquals("物品1", result.getItemName(), "item 非 null 时应能读取 itemName");
+    }
+
+    @Test
+    @DisplayName("buildCheckDetailItems - item 为 null 时 itemName 为 null")
+    void testBuildCheckDetailItems_withNullItem_shouldHandleGracefully() throws Exception {
+        RepairNoticeDetailVo detailVo = new RepairNoticeDetailVo();
+        detailVo.setSkuId(1L);
+        // 只设置 itemSku
+        ItemSkuVo itemSku = new ItemSkuVo();
+        itemSku.setSkuName("规格A");
+        itemSku.setBarcode("BC001");
+        detailVo.setItemSku(itemSku);
+        detailVo.setItem(null); // item 为 null
+
+        List<CheckDetailItem> items = invokeBuildCheckDetailItems(Collections.singletonList(detailVo));
+
+        assertEquals(1, items.size());
+        CheckDetailItem result = items.get(0);
+        assertEquals("规格A", result.getSkuName(), "itemSku 非 null 时应能读取 skuName");
+        assertEquals("BC001", result.getBarcode(), "itemSku 非 null 时应能读取 barcode");
+        assertNull(result.getItemName(), "item 为 null 时 itemName 应为 null");
+    }
+
+    @Test
+    @DisplayName("buildCheckDetailItems - itemSku 和 item 均为 null 时全部字段为 null")
+    void testBuildCheckDetailItems_withNullItemSkuAndNullItem_shouldHandleGracefully() throws Exception {
+        RepairNoticeDetailVo detailVo = new RepairNoticeDetailVo();
+        detailVo.setSkuId(1L);
+        detailVo.setItemSku(null);
+        detailVo.setItem(null);
+
+        List<CheckDetailItem> items = invokeBuildCheckDetailItems(Collections.singletonList(detailVo));
+
+        assertEquals(1, items.size());
+        CheckDetailItem result = items.get(0);
+        assertEquals(Long.valueOf(1L), result.getSkuId());
+        assertNull(result.getSkuName());
+        assertNull(result.getBarcode());
+        assertNull(result.getItemName());
+        assertEquals(Long.valueOf(1L), result.getExpectedQuantity(), "默认预期数量应为1");
+        assertEquals(Long.valueOf(1L), result.getActualQuantity(), "默认实际数量应为1");
+        assertTrue(result.getMatched());
+    }
+
+    // ==================== 任务要求的补充测试用例 ====================
+
+    @Test
+    @DisplayName("NormalGrouping - 2个规格A+1个规格B, 汇总匹配")
+    @Tag("dev")
+    void testBuildGroupedDetails_NormalGrouping() throws Exception {
+        List<CheckDetailItem> items = new ArrayList<>();
+        // 2个规格A
+        items.add(createItem(1L, "规格A", "物品1", "BC001"));
+        items.add(createItem(2L, "规格A", "物品2", "BC002"));
+        // 1个规格B
+        items.add(createItem(3L, "规格B", "物品3", "BC003"));
+
+        List<GroupedCheckDetail> result = invokeBuildGroupedDetails(items);
+
+        assertEquals(2, result.size(), "应返回2个分组");
+
+        GroupedCheckDetail groupA = result.stream()
+            .filter(g -> "规格A".equals(g.getSkuName()))
+            .findFirst().orElse(null);
+        assertNotNull(groupA, "规格A分组应存在");
+        assertEquals(2L, groupA.getTotalExpectedQuantity(), "规格A totalExpected=2");
+        assertEquals(2L, groupA.getTotalActualQuantity(), "规格A totalActual=2");
+        assertTrue(groupA.getMatched(), "规格A matched=true");
+
+        GroupedCheckDetail groupB = result.stream()
+            .filter(g -> "规格B".equals(g.getSkuName()))
+            .findFirst().orElse(null);
+        assertNotNull(groupB, "规格B分组应存在");
+        assertEquals(1L, groupB.getTotalExpectedQuantity(), "规格B totalExpected=1");
+        assertEquals(1L, groupB.getTotalActualQuantity(), "规格B totalActual=1");
+        assertTrue(groupB.getMatched(), "规格B matched=true");
+    }
+
+    @Test
+    @DisplayName("NullSkuName - skuName为null归入'未知规格'")
+    @Tag("dev")
+    void testBuildGroupedDetails_NullSkuName() throws Exception {
+        List<CheckDetailItem> items = new ArrayList<>();
+        items.add(createItem(1L, null, "物品1", "BC001"));
+
+        List<GroupedCheckDetail> result = invokeBuildGroupedDetails(items);
+
+        assertEquals(1, result.size(), "应返回1个分组");
+        assertEquals("未知规格", result.get(0).getSkuName(), "null skuName应归入'未知规格'");
+    }
+
+    @Test
+    @DisplayName("EmptyList - 空列表返回空列表")
+    @Tag("dev")
+    void testBuildGroupedDetails_EmptyList() throws Exception {
+        List<GroupedCheckDetail> result = invokeBuildGroupedDetails(Collections.emptyList());
+
+        assertNotNull(result, "空列表应返回非空集合");
+        assertTrue(result.isEmpty(), "空列表应返回空集合");
+    }
+
+    @Test
+    @DisplayName("MixedMatch - 同组内部分匹配部分不匹配, 组级matched=false")
+    @Tag("dev")
+    void testBuildGroupedDetails_MixedMatch() throws Exception {
+        List<CheckDetailItem> items = new ArrayList<>();
+        // 规格A 2个item
+        CheckDetailItem item1 = createItem(1L, "规格A", "物品1", "BC001");
+        item1.setActualQuantity(1L);
+        items.add(item1);
+        CheckDetailItem item2 = createItem(2L, "规格A", "物品2", "BC002");
+        item2.setActualQuantity(0L);
+        items.add(item2);
+
+        List<GroupedCheckDetail> result = invokeBuildGroupedDetails(items);
+
+        assertEquals(1, result.size(), "应返回1个分组");
+        GroupedCheckDetail group = result.get(0);
+
+        // 组级匹配校验
+        assertEquals(2L, group.getTotalExpectedQuantity(), "规格A totalExpected=2");
+        assertEquals(1L, group.getTotalActualQuantity(), "规格A totalActual=1");
+        assertFalse(group.getMatched(), "规格A matched=false (totalActual=1 != totalExpected=2)");
+
+        // 明细级匹配校验
+        assertTrue(group.getItems().get(0).getMatched(), "第一个item matched=true");
+        assertFalse(group.getItems().get(1).getMatched(), "第二个item matched=false");
+    }
+
+    @Test
+    @DisplayName("AllMatched - 5个item全部actualQuantity=expectedQuantity=1")
+    @Tag("dev")
+    void testBuildGroupedDetails_AllMatched() throws Exception {
+        List<CheckDetailItem> items = new ArrayList<>();
+        // 5个item，全部实际=预期=1
+        for (long i = 1; i <= 5; i++) {
+            CheckDetailItem item = createItem(i, "规格A", "物品" + i, "BC00" + i);
+            item.setExpectedQuantity(1L);
+            item.setActualQuantity(1L);
+            items.add(item);
+        }
+
+        List<GroupedCheckDetail> result = invokeBuildGroupedDetails(items);
+
+        assertEquals(1, result.size(), "同一规格应只有一个分组");
+        GroupedCheckDetail group = result.get(0);
+        assertEquals(5L, group.getTotalExpectedQuantity(), "totalExpected=5");
+        assertEquals(5L, group.getTotalActualQuantity(), "totalActual=5");
+        assertTrue(group.getMatched(), "全部匹配应为true");
+
+        // 所有明细的matched应为true
+        for (CheckDetailItem item : group.getItems()) {
+            assertTrue(item.getMatched(), "每个明细的matched应为true");
+        }
+    }
+
+    @Test
+    @DisplayName("ItemNameFallback - 分组itemName取第一个非空值")
+    @Tag("dev")
+    void testBuildGroupedDetails_ItemNameFallback() throws Exception {
+        List<CheckDetailItem> items = new ArrayList<>();
+        // 同组items，第一个itemName为null，第二个非空
+        CheckDetailItem item1 = createItem(1L, "规格A", null, "BC001");
+        CheckDetailItem item2 = createItem(2L, "规格A", "物品2", "BC002");
+        CheckDetailItem item3 = createItem(3L, "规格A", "物品3", "BC003");
+        items.add(item1);
+        items.add(item2);
+        items.add(item3);
+
+        List<GroupedCheckDetail> result = invokeBuildGroupedDetails(items);
+
+        assertEquals(1, result.size(), "应返回1个分组");
+        assertEquals("物品2", result.get(0).getItemName(), "分组itemName应为第一个非空值");
+    }
+
+    /**
+     * 快速创建测试用 RepairNoticeDetailVo，同时填充 itemSku 和 item
+     */
+    private RepairNoticeDetailVo createDetailVo(Long skuId, String skuName, String barcode, String itemName) {
+        ItemSkuVo itemSku = new ItemSkuVo();
+        itemSku.setSkuName(skuName);
+        itemSku.setBarcode(barcode);
+
+        ItemVo item = new ItemVo();
+        item.setItemName(itemName);
+
+        RepairNoticeDetailVo detailVo = new RepairNoticeDetailVo();
+        detailVo.setSkuId(skuId);
+        detailVo.setItemSku(itemSku);
+        detailVo.setItem(item);
+        return detailVo;
+    }
+
+    /**
+     * 快速创建测试用明细项
+     */
+    private CheckDetailItem createItem(Long skuId, String skuName, String itemName, String barcode) {
+        CheckDetailItem item = new CheckDetailItem();
+        item.setSkuId(skuId);
+        item.setSkuName(skuName);
+        item.setItemName(itemName);
+        item.setBarcode(barcode);
+        item.setExpectedQuantity(1L);
+        item.setActualQuantity(1L);
+        item.setMatched(true);
+        return item;
+    }
+}
+/*
+## Key Decisions
+### 设计决策
+- **反射调用私有方法**：buildGroupedDetails 和 buildCheckDetailItems 均为私有方法，测试通过反射调用，与现有测试风格一致
+- **纯数据构造**：不使用 Mockito，所有测试数据通过手动构造 CheckDetailItem 或 RepairNoticeDetailVo 对象完成，与现有测试风格一致
+- **新增6个测试方法**：覆盖分组聚合(NormalGrouping/EmptyList)、空值处理(NullSkuName/ItemNameFallback)、匹配计算(MixedMatch/AllMatched)等边界
+### 集成约定
+- **测试方法命名**：testBuildGroupedDetails_* 前缀，与现有 buildGroupedDetails 测试方法命名风格一致
+- **@Tag("dev") 注解**：新增方法均标记 @Tag("dev")，与类级别 @Tag("dev") 一致
+- **createItem 辅助方法**：复用已有 createItem 工具方法，保持数据构造风格一致
+### 约束条件
+- **RepairNoticeService 构造函数**：使用 @RequiredArgsConstructor，测试中传入 8 个 null 参数（与现有测试一致），确保不触发 NPE
+- **buildGroupedDetails 方法签名**：必须保持 private List<GroupedCheckDetail> buildGroupedDetails(List<CheckDetailItem> items)，反射调用依赖该签名不变
+*/

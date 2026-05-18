@@ -25,6 +25,7 @@ import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.charset.Charset;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -38,6 +39,16 @@ public class ItemService {
     private final ItemMapper itemMapper;
     private final ItemSkuService itemSkuService;
     private final ItemCategoryMapper itemCategoryMapper;
+
+    private static final Charset GBK_CHARSET = Charset.forName("GBK");
+    private static final int[] PINYIN_AREA_CODES = {
+        1601, 1637, 1833, 2078, 2274, 2302, 2433, 2594, 2787, 3106, 3212, 3472,
+        3635, 3722, 3730, 3858, 4027, 4086, 4390, 4558, 4684, 4925, 5249, 5590
+    };
+    private static final char[] PINYIN_INITIALS = {
+        'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'J', 'K', 'L', 'M',
+        'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'W', 'X', 'Y', 'Z'
+    };
 
     /**
      * 查询物料
@@ -172,7 +183,7 @@ public class ItemService {
      */
     @Transactional
     public void insertByForm(ItemBo bo) {
-        bo.setItemCode(generateItemCode());
+        bo.setItemCode(generateItemCode(bo.getItemCategory()));
         validateBoBeforeSave(bo);
         Item item = MapstructUtils.convert(bo, Item.class);
         itemMapper.insert(item);
@@ -193,7 +204,9 @@ public class ItemService {
     public void updateByForm(ItemBo bo) {
         Item oldItem = itemMapper.selectById(bo.getId());
         Assert.notNull(oldItem, "规格型号不存在");
-        bo.setItemCode(oldItem.getItemCode());
+        bo.setItemCode(StrUtil.isBlank(oldItem.getItemCode())
+            ? generateItemCode(bo.getItemCategory())
+            : oldItem.getItemCode());
         validateBoBeforeSave(bo);
         itemMapper.updateById(MapstructUtils.convert(bo, Item.class));
 
@@ -204,9 +217,16 @@ public class ItemService {
         }
     }
 
-    private String generateItemCode() {
+    private String generateItemCode(String itemCategoryId) {
+        Long categoryId = parseItemCategoryId(itemCategoryId);
+        ItemCategory category = itemCategoryMapper.selectById(categoryId);
+        Assert.notNull(category, "物品分类不存在");
+
+        String categoryMnemonic = buildCategoryMnemonic(category);
+        String categoryPart = buildCategoryPart(categoryId);
         for (int i = 0; i < 5; i++) {
-            String itemCode = "IM" + Long.toString(IdUtil.getSnowflakeNextId(), 36).toUpperCase();
+            String uniquePart = buildUniquePart();
+            String itemCode = "IM-" + categoryMnemonic + "-" + categoryPart + "-" + uniquePart;
             LambdaQueryWrapper<Item> wrapper = Wrappers.lambdaQuery();
             wrapper.eq(Item::getItemCode, itemCode);
             if (itemMapper.selectCount(wrapper) == 0) {
@@ -214,6 +234,73 @@ public class ItemService {
             }
         }
         throw new ServiceException("规格型号编号生成失败，请重试");
+    }
+
+    private Long parseItemCategoryId(String itemCategoryId) {
+        if (StrUtil.isBlank(itemCategoryId)) {
+            throw new ServiceException("物品分类不能为空");
+        }
+        try {
+            return Long.valueOf(itemCategoryId);
+        } catch (NumberFormatException e) {
+            throw new ServiceException("物品分类不正确");
+        }
+    }
+
+    private String buildCategoryMnemonic(ItemCategory category) {
+        String categoryName = category == null ? null : category.getCategoryName();
+        StringBuilder mnemonic = new StringBuilder();
+        if (StrUtil.isNotBlank(categoryName)) {
+            for (int i = 0; i < categoryName.length() && mnemonic.length() < 4; i++) {
+                char ch = categoryName.charAt(i);
+                if (isAsciiLetterOrDigit(ch)) {
+                    mnemonic.append(Character.toUpperCase(ch));
+                    continue;
+                }
+                Character initial = resolveChineseInitial(ch);
+                if (initial != null) {
+                    mnemonic.append(initial);
+                }
+            }
+        }
+        if (mnemonic.length() == 0 && category != null && category.getId() != null) {
+            mnemonic.append(Long.toString(category.getId(), 36).toUpperCase());
+        }
+        return mnemonic.length() == 0 ? "CAT" : mnemonic.toString();
+    }
+
+    private String buildCategoryPart(Long categoryId) {
+        String categoryCode = Long.toString(categoryId, 36).toUpperCase();
+        return categoryCode.length() > 2
+            ? categoryCode.substring(categoryCode.length() - 2)
+            : categoryCode;
+    }
+
+    private boolean isAsciiLetterOrDigit(char ch) {
+        return (ch >= 'A' && ch <= 'Z')
+            || (ch >= 'a' && ch <= 'z')
+            || (ch >= '0' && ch <= '9');
+    }
+
+    private Character resolveChineseInitial(char ch) {
+        byte[] bytes = String.valueOf(ch).getBytes(GBK_CHARSET);
+        if (bytes.length < 2) {
+            return null;
+        }
+        int areaCode = ((bytes[0] & 0xff) - 160) * 100 + ((bytes[1] & 0xff) - 160);
+        for (int i = 0; i < PINYIN_INITIALS.length; i++) {
+            if (areaCode >= PINYIN_AREA_CODES[i] && areaCode < PINYIN_AREA_CODES[i + 1]) {
+                return PINYIN_INITIALS[i];
+            }
+        }
+        return null;
+    }
+
+    private String buildUniquePart() {
+        String snowflakeCode = Long.toString(IdUtil.getSnowflakeNextId(), 36).toUpperCase();
+        return snowflakeCode.length() > 8
+            ? snowflakeCode.substring(snowflakeCode.length() - 8)
+            : snowflakeCode;
     }
 
     /**

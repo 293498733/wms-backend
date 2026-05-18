@@ -18,9 +18,13 @@ import com.ruoyi.wms.domain.bo.ItemSkuQrPreBo;
 import com.ruoyi.wms.domain.bo.ItemSkuQrPreGenerateBo;
 import com.ruoyi.wms.domain.bo.ItemSkuQrPreGenerateLineBo;
 import com.ruoyi.wms.domain.entity.Item;
+import com.ruoyi.wms.domain.entity.ItemBrand;
+import com.ruoyi.wms.domain.entity.ItemCategory;
 import com.ruoyi.wms.domain.entity.ItemSkuQrPre;
 import com.ruoyi.wms.domain.vo.ItemSkuQrPreGenerateVo;
 import com.ruoyi.wms.domain.vo.ItemSkuQrPreVo;
+import com.ruoyi.wms.mapper.ItemBrandMapper;
+import com.ruoyi.wms.mapper.ItemCategoryMapper;
 import com.ruoyi.wms.mapper.ItemMapper;
 import com.ruoyi.wms.mapper.ItemSkuQrPreMapper;
 import lombok.RequiredArgsConstructor;
@@ -46,9 +50,13 @@ public class ItemSkuQrPreService extends ServiceImpl<ItemSkuQrPreMapper, ItemSku
     public static final int STATUS_EXPIRED = 3;
     private static final int MAX_BATCH_TOTAL = 1000;
     private static final int DEFAULT_VALID_DAYS = 90;
+    private static final String PRE_CODE_PREFIX = "PRE-";
+    private static final String LEGACY_PRE_CODE_PREFIX = "WMS-PRE-";
 
     private final ItemSkuQrPreMapper itemSkuQrPreMapper;
     private final ItemMapper itemMapper;
+    private final ItemBrandMapper itemBrandMapper;
+    private final ItemCategoryMapper itemCategoryMapper;
 
     public TableDataInfo<ItemSkuQrPreVo> queryPageList(ItemSkuQrPreBo bo, PageQuery pageQuery) {
         LambdaQueryWrapper<ItemSkuQrPre> lqw = buildQueryWrapper(bo);
@@ -103,6 +111,27 @@ public class ItemSkuQrPreService extends ServiceImpl<ItemSkuQrPreMapper, ItemSku
             throw new ServiceException("存在无效的规格型号，请刷新后重试");
         }
 
+        // 查询品牌名称和物品分类名称，用于二维码标签展示
+        List<Long> brandIds = items.stream()
+            .map(Item::getItemBrand)
+            .filter(Objects::nonNull)
+            .distinct()
+            .collect(Collectors.toList());
+        Map<Long, String> brandNameMap = brandIds.isEmpty()
+            ? java.util.Collections.emptyMap()
+            : itemBrandMapper.selectBatchIds(brandIds).stream()
+                .collect(Collectors.toMap(ItemBrand::getId, ItemBrand::getBrandName, (a, b) -> a));
+
+        List<Long> categoryIds = items.stream()
+            .map(this::parseCategoryId)
+            .filter(Objects::nonNull)
+            .distinct()
+            .collect(Collectors.toList());
+        Map<Long, String> categoryNameMap = categoryIds.isEmpty()
+            ? java.util.Collections.emptyMap()
+            : itemCategoryMapper.selectBatchIds(categoryIds).stream()
+                .collect(Collectors.toMap(ItemCategory::getId, ItemCategory::getCategoryName, (a, b) -> a));
+
         String batchNo = "QR" + DateUtil.format(new Date(), "yyyyMMddHHmmss") + IdUtil.getSnowflakeNextIdStr().substring(8);
         Date expireTime = DateUtil.offsetDay(new Date(), validDays);
         List<ItemSkuQrPre> records = new ArrayList<>(total);
@@ -112,7 +141,7 @@ public class ItemSkuQrPreService extends ServiceImpl<ItemSkuQrPreMapper, ItemSku
             for (int i = 0; i < line.getQuantity(); i++) {
                 ItemSkuQrPre record = new ItemSkuQrPre();
                 record.setBatchNo(batchNo);
-                record.setPreCode("WMS-PRE-" + IdUtil.getSnowflakeNextIdStr());
+                record.setPreCode(PRE_CODE_PREFIX + IdUtil.getSnowflakeNextIdStr());
                 record.setItemId(item.getId());
                 record.setItemCode(item.getItemCode());
                 record.setItemName(item.getItemName());
@@ -125,11 +154,20 @@ public class ItemSkuQrPreService extends ServiceImpl<ItemSkuQrPreMapper, ItemSku
 
         saveBatch(records);
 
+        // 填充品牌名称和分类名称到 VO
         ItemSkuQrPreGenerateVo result = new ItemSkuQrPreGenerateVo();
         result.setBatchNo(batchNo);
         result.setTotal(total);
         result.setValidDays(validDays);
-        result.setRecords(MapstructUtils.convert(records, ItemSkuQrPreVo.class));
+        List<ItemSkuQrPreVo> voList = MapstructUtils.convert(records, ItemSkuQrPreVo.class);
+        for (int i = 0; i < records.size(); i++) {
+            Item item = itemMap.get(records.get(i).getItemId());
+            if (item != null) {
+                voList.get(i).setBrandName(brandNameMap.get(item.getItemBrand()));
+                voList.get(i).setCategoryName(categoryNameMap.get(parseCategoryId(item)));
+            }
+        }
+        result.setRecords(voList);
         return result;
     }
 
@@ -174,7 +212,7 @@ public class ItemSkuQrPreService extends ServiceImpl<ItemSkuQrPreMapper, ItemSku
 
         ItemSkuQrPre record = findByPreCode(preCode);
         if (record == null) {
-            if (StrUtil.startWithIgnoreCase(preCode, "WMS-PRE-")) {
+            if (isPreGeneratedCode(preCode)) {
                 throw new ServiceException("二维码预生成码不存在", HttpStatus.CONFLICT);
             }
             return;
@@ -227,6 +265,22 @@ public class ItemSkuQrPreService extends ServiceImpl<ItemSkuQrPreMapper, ItemSku
         lqw.eq(ItemSkuQrPre::getPreCode, code);
         lqw.last("limit 1");
         return itemSkuQrPreMapper.selectOne(lqw);
+    }
+
+    private boolean isPreGeneratedCode(String preCode) {
+        return StrUtil.startWithIgnoreCase(preCode, PRE_CODE_PREFIX)
+            || StrUtil.startWithIgnoreCase(preCode, LEGACY_PRE_CODE_PREFIX);
+    }
+
+    private Long parseCategoryId(Item item) {
+        if (item == null || StrUtil.isBlank(item.getItemCategory())) {
+            return null;
+        }
+        try {
+            return Long.valueOf(item.getItemCategory());
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     private void refreshExpiredStatus(ItemSkuQrPre record) {

@@ -1,5 +1,9 @@
 package com.ruoyi.wms.service;
 
+import com.ruoyi.wms.domain.vo.RepairNoticeCheckDetailVo.BarcodeItem;
+import com.ruoyi.wms.domain.vo.RepairNoticeCheckDetailVo.CheckDetailItem;
+import com.ruoyi.wms.domain.vo.RepairNoticeCheckDetailVo.GroupedDetailItem;
+import com.ruoyi.wms.domain.vo.RepairNoticeDetailVo;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -22,10 +26,18 @@ import com.ruoyi.wms.domain.bo.ReceiptOrderDetailBo;
 import com.ruoyi.wms.domain.entity.RepairNotice;
 import com.ruoyi.wms.domain.vo.ItemSkuMapVo;
 import com.ruoyi.wms.domain.vo.RepairNoticeCheckDetailVo;
-import com.ruoyi.wms.domain.vo.RepairNoticeCheckDetailVo.CheckDetailItem;
 import com.ruoyi.wms.domain.vo.RepairNoticeDetailVo;
 import com.ruoyi.wms.domain.vo.RepairNoticeVo;
 import com.ruoyi.wms.mapper.RepairNoticeMapper;
+import com.ruoyi.wms.mapper.ReceiptOrderMapper;
+import com.ruoyi.wms.mapper.ReceiptOrderDetailMapper;
+import com.ruoyi.wms.mapper.ReturnNoticeMapper;
+import com.ruoyi.wms.mapper.ReturnNoticeDetailMapper;
+import com.ruoyi.wms.domain.vo.ReturnableSkuVo;
+import com.ruoyi.wms.domain.entity.ReceiptOrder;
+import com.ruoyi.wms.domain.entity.ReceiptOrderDetail;
+import com.ruoyi.wms.domain.entity.ReturnNotice;
+import com.ruoyi.wms.domain.entity.ReturnNoticeDetail;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
@@ -36,6 +48,9 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import cn.hutool.core.collection.CollUtil;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Date;
@@ -53,6 +68,10 @@ public class RepairNoticeService {
     private final RepairNoticeDetailService repairNoticeDetailService;
     private final ItemSkuService itemSkuService;
     private final ReceiptOrderService receiptOrderService;
+    private final ReceiptOrderMapper receiptOrderMapper;
+    private final ReceiptOrderDetailMapper receiptOrderDetailMapper;
+    private final ReturnNoticeMapper returnNoticeMapper;
+    private final ReturnNoticeDetailMapper returnNoticeDetailMapper;
 
     public RepairNoticeVo queryById(Long id) {
         RepairNoticeVo vo = repairNoticeMapper.selectVoById(id);
@@ -644,5 +663,88 @@ public class RepairNoticeService {
             new LambdaQueryWrapper<RepairNotice>()
                 .eq(RepairNotice::getNoticeNo, noticeNo)
         );
+    }
+
+    /**
+     * 获取返修通知单可返回 SKU 列表
+     * 计算逻辑：totalReceived（已入库数量）- totalReturned（已返回数量）= returnable（可返回数）
+     *
+     * @param repairNoticeId 返修通知单ID
+     * @return 可返回SKU列表
+     */
+    public List<ReturnableSkuVo> getReturnableSkus(Long repairNoticeId) {
+        // 1. 查询返修通知单
+        RepairNotice notice = getByIdRequired(repairNoticeId);
+        String noticeNo = notice.getNoticeNo();
+        // 2. 查询该返修通知单的入库单（bizOrderNo = noticeNo, optType = 1 表示返修入库）
+        LambdaQueryWrapper<ReceiptOrder> receiptOrderLqw = Wrappers.lambdaQuery();
+        receiptOrderLqw.eq(ReceiptOrder::getBizOrderNo, noticeNo);
+        receiptOrderLqw.eq(ReceiptOrder::getOptType, 1L);
+        List<ReceiptOrder> receiptOrders = receiptOrderMapper.selectList(receiptOrderLqw);
+        // 3. 汇总已入库的 SKU 及数量（totalReceived）
+        Map<Long, BigDecimal> receivedMap = new HashMap<>();
+        if (CollUtil.isNotEmpty(receiptOrders)) {
+            List<Long> receiptOrderIds = receiptOrders.stream().map(ReceiptOrder::getId).collect(Collectors.toList());
+            LambdaQueryWrapper<ReceiptOrderDetail> detailLqw = Wrappers.lambdaQuery();
+            detailLqw.in(ReceiptOrderDetail::getOrderId, receiptOrderIds);
+            List<ReceiptOrderDetail> receiptDetails = receiptOrderDetailMapper.selectList(detailLqw);
+            for (ReceiptOrderDetail rd : receiptDetails) {
+                if (rd.getSkuId() != null && rd.getQuantity() != null) {
+                    receivedMap.merge(rd.getSkuId(), rd.getQuantity(), BigDecimal::add);
+                }
+            }
+        }
+        // 4. 查询该返修通知单下所有已出库(status=3)的返回通知单，汇总已返回数量
+        Map<Long, BigDecimal> returnedMap = new HashMap<>();
+        LambdaQueryWrapper<ReturnNotice> returnNoticeLqw = Wrappers.lambdaQuery();
+        returnNoticeLqw.eq(ReturnNotice::getRepairNoticeId, repairNoticeId);
+        returnNoticeLqw.eq(ReturnNotice::getStatus, 3);
+        List<ReturnNotice> returnedNotices = returnNoticeMapper.selectList(returnNoticeLqw);
+        if (CollUtil.isNotEmpty(returnedNotices)) {
+            List<Long> returnIds = returnedNotices.stream().map(ReturnNotice::getId).collect(Collectors.toList());
+            LambdaQueryWrapper<ReturnNoticeDetail> detailLqw = Wrappers.lambdaQuery();
+            detailLqw.in(ReturnNoticeDetail::getReturnId, returnIds);
+            List<ReturnNoticeDetail> returnDetails = returnNoticeDetailMapper.selectList(detailLqw);
+            for (ReturnNoticeDetail rd : returnDetails) {
+                if (rd.getSkuId() != null && rd.getQuantity() != null) {
+                    returnedMap.merge(rd.getSkuId(), rd.getQuantity(), BigDecimal::add);
+                }
+            }
+        }
+        // 5. 获取该通知单下所有 SKU 的详细信息（从通知单明细中获取）
+        Set<Long> allSkuIds = repairNoticeDetailService.querySkuIdSetByNoticeId(repairNoticeId);
+        Map<Long, ItemSkuMapVo> skuMap = itemSkuService.queryItemSkuMapVosByIds(allSkuIds);
+        // 6. 组装返回结果
+        Set<Long> resultSkuIds = new HashSet<>();
+        resultSkuIds.addAll(allSkuIds);
+        resultSkuIds.addAll(receivedMap.keySet());
+        List<ReturnableSkuVo> result = new ArrayList<>();
+        for (Long skuId : resultSkuIds) {
+            ReturnableSkuVo vo = new ReturnableSkuVo();
+            vo.setSkuId(skuId);
+            BigDecimal totalReceived = receivedMap.getOrDefault(skuId, BigDecimal.ZERO);
+            BigDecimal totalReturned = returnedMap.getOrDefault(skuId, BigDecimal.ZERO);
+            BigDecimal returnable = totalReceived.subtract(totalReturned);
+            if (returnable.compareTo(BigDecimal.ZERO) < 0) {
+                returnable = BigDecimal.ZERO;
+            }
+            vo.setTotalReceived(totalReceived);
+            vo.setTotalReturned(totalReturned);
+            vo.setReturnable(returnable);
+            // 填充 SKU 和物品信息
+            ItemSkuMapVo skuMapVo = skuMap.get(skuId);
+            if (skuMapVo != null) {
+                if (skuMapVo.getItemSku() != null) {
+                    vo.setSkuName(skuMapVo.getItemSku().getSkuName());
+                    vo.setBarcode(skuMapVo.getItemSku().getBarcode());
+                }
+                if (skuMapVo.getItem() != null) {
+                    vo.setItemId(skuMapVo.getItem().getId());
+                    vo.setItemName(skuMapVo.getItem().getItemName());
+                }
+            }
+            result.add(vo);
+        }
+        return result;
     }
 }
